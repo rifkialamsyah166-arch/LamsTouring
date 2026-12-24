@@ -47,6 +47,15 @@
   </script>
 </head>
 <body>
+  <div id="debug-box" style="position:fixed;top:0;left:0;right:0;background:rgba(180,0,0,0.9);color:#fff;font-size:12px;padding:8px;z-index:99999;display:none;"></div>
+<script>
+  window.onerror = function(msg, url, line) {
+    const b = document.getElementById('debug-box');
+    b.style.display = 'block';
+    b.innerHTML += 'ERROR: ' + msg + ' (Baris: ' + line + ')<br>';
+  };
+</script>
+  
   <div id="rotate-warning">Putar HP ke posisi tidur (Landscape) untuk bermain.</div>
   <div id="canvas-container"></div>
 
