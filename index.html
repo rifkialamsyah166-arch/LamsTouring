@@ -330,5 +330,13 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     };
   </script>
+    <style>
+    #canvas-container { z-index: 1 !important; }
+    #main-menu:not(.hidden), #garage-menu:not(.hidden), #settings-menu:not(.hidden) {
+      display: flex !important;
+      z-index: 9999 !important;
+    }
+    #hud:not(.hidden) { display: block !important; z-index: 9998 !important; }
+    </style>
 </body>
 </html>
