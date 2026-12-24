@@ -3,218 +3,149 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <link rel="manifest" href="manifest.json" />
-  <title>3D Touring Motor</title>
+  <title>LamsTouring 3D</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     body, html { width: 100%; height: 100%; overflow: hidden; background: #0b0f19; font-family: sans-serif; color: #fff; }
     #canvas-container { position: fixed; inset: 0; }
-    #rotate-warning {
-      display: none; position: fixed; inset: 0; background: #0b0f19; z-index: 999;
-      align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 18px;
-    }
+    #rotate-warning { display: none; position: fixed; inset: 0; background: #0b0f19; z-index: 999; align-items: center; justify-content: center; text-align: center; padding: 20px; }
     @media screen and (orientation: portrait) { #rotate-warning { display: flex; } }
-    .overlay {
-      position: fixed; inset: 0; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; background: rgba(11, 15, 25, 0.72); z-index: 10;
-    }
+    .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(11,15,25,0.75); z-index: 10; }
     .hidden { display: none !important; }
-    .menu-buttons { display: flex; gap: 16px; margin-top: 20px; }
-    button {
-      padding: 14px 28px; font-size: 16px; font-weight: bold; border: none; border-radius: 10px;
-      background: #f59e0b; color: #111; cursor: pointer;
-    }
+    .menu-buttons { display: flex; gap: 14px; margin-top: 20px; }
+    button { padding: 14px 26px; font-size: 16px; font-weight: bold; border: none; border-radius: 10px; background: #f59e0b; color: #111; }
     button.secondary { background: #1e293b; color: #fff; border: 1px solid #475569; }
-    .bike-list { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 90%; margin: 16px 0; }
+    .bike-list { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 90%; margin: 16px 0; }
     #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
-    .hud-top { position: absolute; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; pointer-events: auto; }
-    .speed-box { background: rgba(15, 23, 42, 0.75); padding: 8px 18px; border-radius: 12px; border: 1px solid #334155; text-align: center; }
-    .controls-left { position: absolute; bottom: 20px; left: 24px; display: flex; gap: 14px; pointer-events: auto; }
-    .controls-right { position: absolute; bottom: 20px; right: 24px; display: flex; gap: 12px; pointer-events: auto; }
-    .ctrl-btn { width: 68px; height: 68px; border-radius: 50%; background: rgba(15, 23, 42, 0.85); color: #fff; border: 2px solid #94a3b8; font-size: 13px; }
-    .ctrl-btn:active { background: #f59e0b; color: #000; }
+    .hud-top { position: absolute; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; pointer-events: auto; }
+    .speed-box { background: rgba(15,23,42,0.8); padding: 6px 16px; border-radius: 10px; border: 1px solid #334155; text-align: center; }
+    .controls-left { position: absolute; bottom: 18px; left: 22px; display: flex; gap: 12px; pointer-events: auto; }
+    .controls-right { position: absolute; bottom: 18px; right: 22px; display: flex; gap: 10px; pointer-events: auto; }
+    .ctrl-btn { width: 64px; height: 64px; border-radius: 50%; background: rgba(15,23,42,0.85); color: #fff; border: 2px solid #94a3b8; font-size: 12px; }
   </style>
   <script>
-    const base = ['https:/', 'https://cloudflare.com', 'ajax', 'libs', 'three.js', 'r128'].join('/');
-    const alt = ['https:/', 'cdn.jsdelivr.net', 'npm', 'three@0.128.0', 'examples', 'js', 'loaders'].join('/');
-    document.write('<scr' + 'ipt src="' + base + '/three.min.js"></scr' + 'ipt>');
-    document.write('<scr' + 'ipt src="' + alt + '/GLTFLoader.js"></scr' + 'ipt>');
+    const u1 = ['https:', '', 'https://cloudflare.com', 'ajax', 'libs', 'three.js', 'r128', 'three.min.js'].join('/');
+    const u2 = ['https:', '', 'cdn.jsdelivr.net', 'npm', 'three@0.128.0', 'examples', 'js', 'loaders', 'GLTFLoader.js'].join('/');
+    document.write('<scr' + 'ipt src="' + u1 + '"></scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="' + u2 + '"></scr' + 'ipt>');
   </script>
-
 </head>
 <body>
   <div id="rotate-warning">Putar HP ke posisi tidur (Landscape) untuk bermain.</div>
   <div id="canvas-container"></div>
-
   <div id="main-menu" class="overlay">
-    <h1>3D TOURING SIMULATOR</h1>
+    <h1>LAMS TOURING 3D</h1>
     <div class="menu-buttons">
       <button id="btn-play">PLAY</button>
       <button id="btn-garage" class="secondary">MOTORCYCLE</button>
       <button id="btn-settings" class="secondary">SETTINGS</button>
     </div>
   </div>
-
   <div id="garage-menu" class="overlay hidden">
     <h2>PILIH MOTOR</h2>
     <div class="bike-list" id="bike-selector"></div>
     <button id="btn-back-garage">KEMBALI</button>
   </div>
-
   <div id="settings-menu" class="overlay hidden">
     <h2>SETTINGS</h2>
-    <label style="margin: 16px 0; display: block;">
-      Volume Suara Harley: <input type="range" id="vol-slider" min="0" max="1" step="0.1" value="0.6" />
-    </label>
-    <label style="margin: 12px 0 20px 0; display: block;">
-      Waktu:
-      <select id="time-select" style="padding: 6px 12px; border-radius: 6px; background: #1e293b; color: #fff;">
-        <option value="golden">Sore Golden Hour</option>
-        <option value="day">Siang Cerah</option>
-        <option value="night">Malam Hari</option>
-      </select>
-    </label>
+    <label style="margin:14px 0;">Volume Harley: <input type="range" id="vol-slider" min="0" max="1" step="0.1" value="0.6" /></label>
+    <label style="margin-bottom:18px;">Waktu: <select id="time-select" style="padding:6px;background:#1e293b;color:#fff;"><option value="golden">Sore Golden Hour</option><option value="day">Siang</option><option value="night">Malam</option></select></label>
     <button id="btn-back-settings">KEMBALI</button>
   </div>
-
   <div id="hud" class="hidden">
     <div class="hud-top">
-      <div>
-        <button id="btn-sein-l" class="secondary">◀ SEIN</button>
-        <button id="btn-sein-r" class="secondary">SEIN ▶</button>
-      </div>
-      <div class="speed-box">
-        <div id="speedometer" style="font-size: 20px; font-weight: bold; color: #f59e0b;">0 KM/H</div>
-        <div id="zone-label" style="font-size: 11px; color: #cbd5e1;">ZONA: KOTA</div>
-      </div>
-      <div>
-        <button id="btn-cam" class="secondary">FPP / TPP</button>
-        <button id="btn-exit" class="secondary">MENU</button>
-      </div>
+      <div><button id="btn-sein-l" class="secondary">◀ SEIN</button> <button id="btn-sein-r" class="secondary">SEIN ▶</button></div>
+      <div class="speed-box"><div id="speedometer" style="font-size:18px;font-weight:bold;color:#f59e0b;">0 KM/H</div><div id="zone-label" style="font-size:11px;">ZONA: KOTA</div></div>
+      <div><button id="btn-cam" class="secondary">FPP/TPP</button> <button id="btn-exit" class="secondary">MENU</button></div>
     </div>
-    <div class="controls-left">
-      <button id="btn-left" class="ctrl-btn">KIRI</button>
-      <button id="btn-right" class="ctrl-btn">KANAN</button>
-    </div>
-    <div class="controls-right">
-      <button id="btn-rev" class="ctrl-btn">MUNDUR</button>
-      <button id="btn-brake" class="ctrl-btn">REM</button>
-      <button id="btn-gas" class="ctrl-btn">GAS</button>
-    </div>
+    <div class="controls-left"><button id="btn-left" class="ctrl-btn">KIRI</button><button id="btn-right" class="ctrl-btn">KANAN</button></div>
+    <div class="controls-right"><button id="btn-rev" class="ctrl-btn">MUNDUR</button><button id="btn-brake" class="ctrl-btn">REM</button><button id="btn-gas" class="ctrl-btn">GAS</button></div>
   </div>
   <script>
     const BIKES = [
-      { id: 'xmax', name: 'Yamaha XMAX', file: './models/xmax.glb', topSpeed: 135, accel: 36 },
-      { id: 'astrea', name: 'Honda Astrea Grand', file: './models/astrea_grand.glb', topSpeed: 95, accel: 25 },
-      { id: 'ultra', name: 'Harley Ultra 2017', file: './models/harley_ultra_2017.glb', topSpeed: 165, accel: 42 },
-      { id: 'roadglide', name: 'Harley Road Glide Ultra', file: './models/harley_road_glide.glb', topSpeed: 175, accel: 45 },
-      { id: 'gs1200', name: 'BMW GS1200', file: './models/bmw_gs1200.glb', topSpeed: 185, accel: 48 }
+      { name: 'Yamaha XMAX', file: './models/xmax.glb', topSpeed: 135, accel: 36 },
+      { name: 'Honda Astrea Grand', file: './models/astrea_grand.glb', topSpeed: 95, accel: 25 },
+      { name: 'Harley Ultra 2017', file: './models/harley_ultra_2017.glb', topSpeed: 165, accel: 42 },
+      { name: 'Harley Road Glide Ultra', file: './models/harley_road_glide.glb', topSpeed: 175, accel: 45 },
+      { name: 'BMW GS1200', file: './models/bmw_gs1200.glb', topSpeed: 185, accel: 48 }
     ];
-
-    let selectedBike = BIKES[2];
-    let isPlaying = false, isFPP = false, speed = 0, steerAngle = 0;
-    let seinLeft = false, seinRight = false, masterVolume = 0.6;
+    let selectedBike = BIKES[2], isPlaying = false, isFPP = false, speed = 0, steerAngle = 0, seinLeft = false, seinRight = false, masterVolume = 0.6;
     const input = { gas: false, brake: false, rev: false, left: false, right: false };
 
-    const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xd99b66);
     scene.fog = new THREE.FogExp2(0xd99b66, 0.0018);
-
-    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1200);
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    container.appendChild(renderer.domElement);
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
 
-    const hemiLight = new THREE.HemisphereLight(0xffd2a1, 0x1e293b, 1.0);
-    scene.add(hemiLight);
-    const dirLight = new THREE.DirectionalLight(0xffb76b, 2.2);
-    dirLight.position.set(60, 100, 40);
-    dirLight.castShadow = true;
+    scene.add(new THREE.HemisphereLight(0xffd2a1, 0x1e293b, 1.1));
+    const dirLight = new THREE.DirectionalLight(0xffb76b, 2.0);
+    dirLight.position.set(50, 100, 40);
     scene.add(dirLight);
 
-    document.getElementById('time-select').addEventListener('change', (e) => {
-      const m = e.target.value;
-      if (m === 'golden') {
-        scene.background.setHex(0xd99b66); scene.fog.color.setHex(0xd99b66);
-        dirLight.color.setHex(0xffb76b); dirLight.intensity = 2.2;
-      } else if (m === 'day') {
-        scene.background.setHex(0x87ceeb); scene.fog.color.setHex(0x87ceeb);
-        dirLight.color.setHex(0xffffff); dirLight.intensity = 2.0;
-      } else {
-        scene.background.setHex(0x090d16); scene.fog.color.setHex(0x090d16);
-        dirLight.color.setHex(0x475569); dirLight.intensity = 0.4;
-      }
-    });
+    document.getElementById('time-select').onchange = (e) => {
+      const v = e.target.value;
+      const col = v === 'golden' ? 0xd99b66 : (v === 'day' ? 0x87ceeb : 0x090d16);
+      scene.background.setHex(col); scene.fog.color.setHex(col);
+      dirLight.intensity = v === 'night' ? 0.4 : 2.0;
+    };
 
-    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#262930'; ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 6000; i++) {
-      ctx.fillStyle = Math.random() > 0.5 ? '#32363f' : '#1b1d22';
-      ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
-    }
-    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(20, 0, 12, 512); ctx.fillRect(480, 0, 12, 512);
-    ctx.fillStyle = '#fbbf24'; ctx.fillRect(250, 40, 12, 180); ctx.fillRect(250, 296, 12, 180);
+    ctx.fillStyle = '#262930'; ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2500; i++) { ctx.fillStyle = Math.random() > 0.5 ? '#32363f' : '#1b1d22'; ctx.fillRect(Math.random()*256, Math.random()*256, 2, 2); }
+    ctx.fillStyle = '#fff'; ctx.fillRect(10, 0, 6, 256); ctx.fillRect(240, 0, 6, 256);
+    ctx.fillStyle = '#fbbf24'; ctx.fillRect(125, 20, 6, 90); ctx.fillRect(125, 148, 6, 90);
     const roadTex = new THREE.CanvasTexture(c);
     roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
 
     const pts = [
-      new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 250), new THREE.Vector3(20, 0, 500),
-      new THREE.Vector3(-15, 0, 750), new THREE.Vector3(65, 2, 1000), new THREE.Vector3(160, 5, 1250),
-      new THREE.Vector3(110, 8, 1500), new THREE.Vector3(220, 12, 1750), new THREE.Vector3(340, 24, 1950),
-      new THREE.Vector3(260, 38, 2150), new THREE.Vector3(410, 48, 2320), new THREE.Vector3(480, 42, 2050),
-      new THREE.Vector3(390, 28, 1750), new THREE.Vector3(460, 18, 1400), new THREE.Vector3(350, 10, 1050),
-      new THREE.Vector3(240, 4, 700), new THREE.Vector3(140, 1, 350), new THREE.Vector3(50, 0, -180)
+      new THREE.Vector3(0,0,0), new THREE.Vector3(0,0,250), new THREE.Vector3(25,0,500),
+      new THREE.Vector3(-15,0,750), new THREE.Vector3(70,3,1000), new THREE.Vector3(160,7,1250),
+      new THREE.Vector3(110,12,1500), new THREE.Vector3(230,20,1750), new THREE.Vector3(340,32,1950),
+      new THREE.Vector3(260,44,2150), new THREE.Vector3(410,50,2320), new THREE.Vector3(480,42,2050),
+      new THREE.Vector3(390,28,1750), new THREE.Vector3(460,18,1400), new THREE.Vector3(350,10,1050),
+      new THREE.Vector3(240,4,700), new THREE.Vector3(140,1,350), new THREE.Vector3(50,0,-180)
     ];
     const roadCurve = new THREE.CatmullRomCurve3(pts, true);
-    const len = roadCurve.getLength();
-
-    const divs = 2000, rWidth = 6.2;
-    const roadGeo = new THREE.BufferGeometry();
-    const verts = [], uvs = [], idxs = [];
+    const divs = 1500, rWidth = 6.2, verts = [], uvs = [], idxs = [], len = roadCurve.getLength();
     for (let i = 0; i <= divs; i++) {
       const t = i / divs, p = roadCurve.getPointAt(t), tan = roadCurve.getTangentAt(t);
       const norm = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
       const l = p.clone().addScaledVector(norm, -rWidth), r = p.clone().addScaledVector(norm, rWidth);
       verts.push(l.x, l.y + 0.08, l.z, r.x, r.y + 0.08, r.z);
-      uvs.push(0, (t * len) / 14, 1, (t * len) / 14);
+      uvs.push(0, (t * len) / 12, 1, (t * len) / 12);
     }
-    for (let i = 0; i < divs; i++) {
-      const a = i * 2, b = a + 1, c2 = a + 2, d = a + 3;
-      idxs.push(a, b, c2, b, d, c2);
-    }
+    for (let i = 0; i < divs; i++) { const a = i*2, b = a+1, c2 = a+2, d = a+3; idxs.push(a, b, c2, b, d, c2); }
+    const roadGeo = new THREE.BufferGeometry();
     roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
     roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     roadGeo.setIndex(idxs); roadGeo.computeVertexNormals();
-    scene.add(new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.8 })));
+    scene.add(new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({ map: roadTex })));
 
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshStandardMaterial({ color: 0x1e3f20 }));
     ground.rotation.x = -Math.PI / 2; scene.add(ground);
 
-    const railMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.6, roughness: 0.3 });
-    for (let i = 0; i < 360; i++) {
-      const t = i / 360, p = roadCurve.getPointAt(t), tan = roadCurve.getTangentAt(t);
+    const railMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1 });
+    for (let i = 0; i < 300; i++) {
+      const t = i / 300, p = roadCurve.getPointAt(t), tan = roadCurve.getTangentAt(t);
       const norm = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
       const side = i % 2 === 0 ? 1 : -1;
       const pos = p.clone().addScaledVector(norm, side * (rWidth + 9));
-
       if (t >= 0.22 && t <= 0.88) {
         const rail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.7, 5), railMat);
-        const rPos = p.clone().addScaledVector(norm, side * (rWidth + 0.4));
-        rail.position.set(rPos.x, rPos.y + 0.45, rPos.z);
-        rail.rotation.y = Math.atan2(tan.x, tan.z);
+        const rp = p.clone().addScaledVector(norm, side * (rWidth + 0.4));
+        rail.position.set(rp.x, rp.y + 0.45, rp.z); rail.rotation.y = Math.atan2(tan.x, tan.z);
         scene.add(rail);
       }
-
       if (t <= 0.22 || t > 0.88) {
-        const h = 15 + (i % 5) * 8;
+        const h = 15 + (i % 5) * 7;
         const b = new THREE.Mesh(new THREE.BoxGeometry(10, h, 10), new THREE.MeshStandardMaterial({ color: 0x475569 }));
         b.position.set(pos.x, pos.y + h / 2, pos.z); scene.add(b);
       } else if (t <= 0.45) {
-        const tr = new THREE.Mesh(new THREE.ConeGeometry(3.5, 11, 7), new THREE.MeshStandardMaterial({ color: 0x14532d }));
+        const tr = new THREE.Mesh(new THREE.ConeGeometry(3.5, 11, 6), new THREE.MeshStandardMaterial({ color: 0x14532d }));
         tr.position.set(pos.x, pos.y + 5.5, pos.z); scene.add(tr);
       } else {
         const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(7, 0), new THREE.MeshStandardMaterial({ color: 0x57534e }));
@@ -223,10 +154,6 @@
     }
     const bikeContainer = new THREE.Group(); scene.add(bikeContainer);
     const loader = new THREE.GLTFLoader();
-    const headLight = new THREE.SpotLight(0xfffbeb, 4, 60, Math.PI / 5, 0.4, 1);
-    headLight.position.set(0, 1.05, 0.9); headLight.target.position.set(0, 0.3, 18);
-    bikeContainer.add(headLight, headLight.target);
-
     const blinkMatL = new THREE.MeshBasicMaterial({ color: 0x332200 });
     const blinkMatR = new THREE.MeshBasicMaterial({ color: 0x332200 });
     const bL = new THREE.Mesh(new THREE.SphereGeometry(0.08), blinkMatL);
@@ -235,15 +162,15 @@
     bikeContainer.add(bL, bR);
 
     function loadBikeModel(bike) {
-      while (bikeContainer.children.length > 4) bikeContainer.remove(bikeContainer.children[4]);
+      while (bikeContainer.children.length > 2) bikeContainer.remove(bikeContainer.children[2]);
       loader.load(bike.file, (gltf) => {
-        const model = gltf.scene;
-        const box = new THREE.Box3().setFromObject(model);
+        const m = gltf.scene;
+        const box = new THREE.Box3().setFromObject(m);
         const maxDim = Math.max(...box.getSize(new THREE.Vector3()).toArray());
-        if (maxDim > 0) model.scale.setScalar(2.2 / maxDim);
-        const sBox = new THREE.Box3().setFromObject(model);
-        model.position.y = -sBox.min.y;
-        bikeContainer.add(model);
+        if (maxDim > 0) m.scale.setScalar(2.2 / maxDim);
+        const sb = new THREE.Box3().setFromObject(m);
+        m.position.y = -sb.min.y;
+        bikeContainer.add(m);
       }, undefined, () => {
         const fb = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.95, 2.0), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
         fb.position.y = 0.55; bikeContainer.add(fb);
@@ -252,149 +179,104 @@
     loadBikeModel(selectedBike);
 
     let audioCtx, osc1, osc2, gainNode;
-    function initHarleyAudio() {
+    function initAudio() {
       if (audioCtx) return;
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      osc1 = audioCtx.createOscillator(); osc2 = audioCtx.createOscillator();
-      gainNode = audioCtx.createGain();
+      osc1 = audioCtx.createOscillator(); osc2 = audioCtx.createOscillator(); gainNode = audioCtx.createGain();
       osc1.type = 'sawtooth'; osc2.type = 'triangle';
-      osc1.frequency.value = 38; osc2.frequency.value = 57;
-      gainNode.gain.value = masterVolume * 0.4;
+      osc1.frequency.value = 38; osc2.frequency.value = 57; gainNode.gain.value = masterVolume * 0.4;
       osc1.connect(gainNode); osc2.connect(gainNode); gainNode.connect(audioCtx.destination);
       osc1.start(); osc2.start();
     }
 
-    document.getElementById('vol-slider').addEventListener('input', (e) => {
-      masterVolume = parseFloat(e.target.value);
-      if (gainNode) gainNode.gain.value = masterVolume * 0.4;
-    });
-
+    document.getElementById('vol-slider').oninput = (e) => { masterVolume = parseFloat(e.target.value); if (gainNode) gainNode.gain.value = masterVolume * 0.4; };
     const bikeSel = document.getElementById('bike-selector');
     BIKES.forEach((b) => {
       const btn = document.createElement('button'); btn.textContent = b.name; btn.className = 'secondary';
-      btn.onclick = () => { selectedBike = b; loadBikeModel(b); alert('Motor dipilih: ' + b.name); };
+      btn.onclick = () => { selectedBike = b; loadBikeModel(b); alert('Dipilih: ' + b.name); };
       bikeSel.appendChild(btn);
     });
 
     document.getElementById('btn-play').onclick = () => {
-      initHarleyAudio(); if (audioCtx.state === 'suspended') audioCtx.resume();
+      initAudio(); if (audioCtx.state === 'suspended') audioCtx.resume();
       document.getElementById('main-menu').classList.add('hidden');
       document.getElementById('hud').classList.remove('hidden');
       isPlaying = true;
     };
-    document.getElementById('btn-garage').onclick = () => {
-      document.getElementById('main-menu').classList.add('hidden');
-      document.getElementById('garage-menu').classList.remove('hidden');
-    };
-    document.getElementById('btn-back-garage').onclick = () => {
-      document.getElementById('garage-menu').classList.add('hidden');
-      document.getElementById('main-menu').classList.remove('hidden');
-    };
-    document.getElementById('btn-settings').onclick = () => {
-      document.getElementById('main-menu').classList.add('hidden');
-      document.getElementById('settings-menu').classList.remove('hidden');
-    };
-    document.getElementById('btn-back-settings').onclick = () => {
-      document.getElementById('settings-menu').classList.add('hidden');
-      document.getElementById('main-menu').classList.remove('hidden');
-    };
-    document.getElementById('btn-exit').onclick = () => {
-      isPlaying = false; document.getElementById('hud').classList.add('hidden');
-      document.getElementById('main-menu').classList.remove('hidden');
-    };
+    document.getElementById('btn-garage').onclick = () => { document.getElementById('main-menu').classList.add('hidden'); document.getElementById('garage-menu').classList.remove('hidden'); };
+    document.getElementById('btn-back-garage').onclick = () => { document.getElementById('garage-menu').classList.add('hidden'); document.getElementById('main-menu').classList.remove('hidden'); };
+    document.getElementById('btn-settings').onclick = () => { document.getElementById('main-menu').classList.add('hidden'); document.getElementById('settings-menu').classList.remove('hidden'); };
+    document.getElementById('btn-back-settings').onclick = () => { document.getElementById('settings-menu').classList.add('hidden'); document.getElementById('main-menu').classList.remove('hidden'); };
+    document.getElementById('btn-exit').onclick = () => { isPlaying = false; document.getElementById('hud').classList.add('hidden'); document.getElementById('main-menu').classList.remove('hidden'); };
     document.getElementById('btn-cam').onclick = () => { isFPP = !isFPP; };
     document.getElementById('btn-sein-l').onclick = () => { seinLeft = !seinLeft; seinRight = false; };
     document.getElementById('btn-sein-r').onclick = () => { seinRight = !seinRight; seinLeft = false; };
 
-    function bindHold(id, key) {
+    function bindHold(id, k) {
       const el = document.getElementById(id);
-      el.addEventListener('pointerdown', () => input[key] = true);
-      el.addEventListener('pointerup', () => input[key] = false);
-      el.addEventListener('pointerleave', () => input[key] = false);
+      el.onpointerdown = () => input[k] = true; el.onpointerup = () => input[k] = false; el.onpointerleave = () => input[k] = false;
     }
-    bindHold('btn-gas', 'gas'); bindHold('btn-brake', 'brake'); bindHold('btn-rev', 'rev');
-    bindHold('btn-left', 'left'); bindHold('btn-right', 'right');
+    bindHold('btn-gas', 'gas'); bindHold('btn-brake', 'brake'); bindHold('btn-rev', 'rev'); bindHold('btn-left', 'left'); bindHold('btn-right', 'right');
 
     const sampledRoad = [];
-    for (let i = 0; i < 800; i++) sampledRoad.push({ t: i / 800, pt: roadCurve.getPointAt(i / 800) });
-
+    for (let i = 0; i < 600; i++) sampledRoad.push({ t: i / 600, pt: roadCurve.getPointAt(i / 600) });
     function getClosestRoad(pos) {
       let best = Infinity, res = sampledRoad[0];
-      for (let i = 0; i < 800; i++) {
+      for (let i = 0; i < 600; i++) {
         const dx = pos.x - sampledRoad[i].pt.x, dz = pos.z - sampledRoad[i].pt.z;
-        if (dx * dx + dz * dz < best) { best = dx * dx + dz * dz; res = sampledRoad[i]; }
+        if (dx*dx + dz*dz < best) { best = dx*dx + dz*dz; res = sampledRoad[i]; }
       }
       return { dist: Math.sqrt(best), pt: res.pt, t: res.t };
     }
 
     const clock = new THREE.Clock();
-    const zoneLabel = document.getElementById('zone-label');
-
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
-
       if (isPlaying) {
         if (input.gas) speed = Math.min(speed + selectedBike.accel * dt, selectedBike.topSpeed / 3.6);
         else if (input.brake) speed = Math.max(speed - 65 * dt, 0);
         else if (input.rev) speed = Math.max(speed - 16 * dt, -6);
         else speed = THREE.MathUtils.lerp(speed, 0, dt * 0.8);
 
-        const targetSteer = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-        steerAngle = THREE.MathUtils.lerp(steerAngle, targetSteer * 1.45, dt * 4.5);
+        const ts = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+        steerAngle = THREE.MathUtils.lerp(steerAngle, ts * 1.45, dt * 4.5);
         bikeContainer.rotation.y += steerAngle * dt * (speed >= 0 ? 1 : -1) * 0.65;
-        bikeContainer.rotation.z = THREE.MathUtils.lerp(bikeContainer.rotation.z, -targetSteer * 0.3 * Math.min(Math.abs(speed) / 15, 1), dt * 6);
-
+        bikeContainer.rotation.z = THREE.MathUtils.lerp(bikeContainer.rotation.z, -ts * 0.3 * Math.min(Math.abs(speed)/15, 1), dt * 6);
         bikeContainer.position.x += Math.sin(bikeContainer.rotation.y) * speed * dt;
         bikeContainer.position.z += Math.cos(bikeContainer.rotation.y) * speed * dt;
 
-        const rInfo = getClosestRoad(bikeContainer.position);
-        bikeContainer.position.y = THREE.MathUtils.lerp(bikeContainer.position.y, rInfo.pt.y + 0.08, dt * 12);
-
-        if (rInfo.t >= 0.22 && rInfo.t <= 0.88 && rInfo.dist > rWidth - 0.3) {
-          const push = new THREE.Vector3(rInfo.pt.x - bikeContainer.position.x, 0, rInfo.pt.z - bikeContainer.position.z).normalize();
-          bikeContainer.position.x += push.x * (rInfo.dist - (rWidth - 0.3));
-          bikeContainer.position.z += push.z * (rInfo.dist - (rWidth - 0.3));
+        const r = getClosestRoad(bikeContainer.position);
+        bikeContainer.position.y = THREE.MathUtils.lerp(bikeContainer.position.y, r.pt.y + 0.08, dt * 12);
+        if (r.t >= 0.22 && r.t <= 0.88 && r.dist > rWidth - 0.3) {
+          const push = new THREE.Vector3(r.pt.x - bikeContainer.position.x, 0, r.pt.z - bikeContainer.position.z).normalize();
+          bikeContainer.position.x += push.x * (r.dist - (rWidth - 0.3));
+          bikeContainer.position.z += push.z * (r.dist - (rWidth - 0.3));
           speed *= 0.92;
         }
-
-        zoneLabel.textContent = (rInfo.t <= 0.22 || rInfo.t > 0.88) ? 'ZONA: PERKOTAAN' : (rInfo.t <= 0.45 ? 'ZONA: HUTAN' : 'ZONA: PEGUNUNGAN');
+        document.getElementById('zone-label').textContent = (r.t <= 0.22 || r.t > 0.88) ? 'ZONA: PERKOTAAN' : (r.t <= 0.45 ? 'ZONA: HUTAN' : 'ZONA: PEGUNUNGAN');
         document.getElementById('speedometer').textContent = Math.round(Math.abs(speed) * 3.6) + ' KM/H';
-
-        if (osc1 && osc2) {
-          const f = 36 + Math.abs(speed) * 2.1;
-          osc1.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.05);
-          osc2.frequency.setTargetAtTime(f * 1.5, audioCtx.currentTime, 0.05);
-        }
+        if (osc1 && osc2) { const f = 36 + Math.abs(speed) * 2.1; osc1.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.05); osc2.frequency.setTargetAtTime(f * 1.5, audioCtx.currentTime, 0.05); }
 
         if (isFPP) {
-          const off = new THREE.Vector3(0, 1.32, 0.32).applyAxisAngle(new THREE.Vector3(0, 1, 0), bikeContainer.rotation.y);
-          camera.position.copy(bikeContainer.position).add(off);
-          const tgt = new THREE.Vector3(0, 1.22, 16).applyAxisAngle(new THREE.Vector3(0, 1, 0), bikeContainer.rotation.y);
-          camera.lookAt(bikeContainer.position.clone().add(tgt));
+          camera.position.copy(bikeContainer.position).add(new THREE.Vector3(0, 1.32, 0.32).applyAxisAngle(new THREE.Vector3(0,1,0), bikeContainer.rotation.y));
+          camera.lookAt(bikeContainer.position.clone().add(new THREE.Vector3(0, 1.22, 16).applyAxisAngle(new THREE.Vector3(0,1,0), bikeContainer.rotation.y)));
         } else {
-          const off = new THREE.Vector3(0, 2.35, -5.0).applyAxisAngle(new THREE.Vector3(0, 1, 0), bikeContainer.rotation.y);
-          camera.position.lerp(bikeContainer.position.clone().add(off), dt * 8);
+          camera.position.lerp(bikeContainer.position.clone().add(new THREE.Vector3(0, 2.35, -5.0).applyAxisAngle(new THREE.Vector3(0,1,0), bikeContainer.rotation.y)), dt * 8);
           camera.lookAt(bikeContainer.position.clone().add(new THREE.Vector3(0, 1.05, 0)));
         }
       } else {
         const t = clock.getElapsedTime() * 0.6;
-        camera.position.set(bikeContainer.position.x + Math.sin(t) * 4, bikeContainer.position.y + 1.75, bikeContainer.position.z + Math.cos(t) * 4);
+        camera.position.set(bikeContainer.position.x + Math.sin(t)*4, bikeContainer.position.y + 1.75, bikeContainer.position.z + Math.cos(t)*4);
         camera.lookAt(bikeContainer.position.clone().add(new THREE.Vector3(0, 0.85, 0)));
       }
-
-      const blinkOn = Math.floor(clock.getElapsedTime() * 3) % 2 === 0;
-      blinkMatL.color.setHex(seinLeft && blinkOn ? 0xffaa00 : 0x332200);
-      blinkMatR.color.setHex(seinRight && blinkOn ? 0xffaa00 : 0x332200);
+      const bOn = Math.floor(clock.getElapsedTime() * 3) % 2 === 0;
+      blinkMatL.color.setHex(seinLeft && bOn ? 0xffaa00 : 0x332200);
+      blinkMatR.color.setHex(seinRight && bOn ? 0xffaa00 : 0x332200);
       renderer.render(scene, camera);
     }
     animate();
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+    window.onresize = () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); };
   </script>
 </body>
 </html>
