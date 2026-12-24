@@ -34,8 +34,12 @@
     .ctrl-btn { width: 68px; height: 68px; border-radius: 50%; background: rgba(15, 23, 42, 0.85); color: #fff; border: 2px solid #94a3b8; font-size: 13px; }
     .ctrl-btn:active { background: #f59e0b; color: #000; }
   </style>
-    <script src="https://unpkg.com"></script>
-  <script src="https://unpkg.com"></script>
+      <script>
+    const cdn = "https://cloudflare.com";
+    document.write('<scr' + 'ipt src="' + cdn + 'three.min.js"></scr' + 'ipt>');
+    document.write('<scr' + 'ipt src="' + cdn + 'examples/js/loaders/GLTFLoader.js"></scr' + 'ipt>');
+  </script>
+
 </head>
 <body>
   <div id="rotate-warning">Putar HP ke posisi tidur (Landscape) untuk bermain.</div>
