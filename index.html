@@ -5,278 +5,283 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>LamsTouring 3D</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     body, html { width: 100%; height: 100%; overflow: hidden; background: #0b0f19; font-family: sans-serif; color: #fff; }
-    #canvas-container { position: fixed; inset: 0; }
-    #rotate-warning { display: none; position: fixed; inset: 0; background: #0b0f19; z-index: 999; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #rotate-warning { display: none; position: fixed; inset: 0; background: #0b0f19; z-index: 999; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 18px; }
     @media screen and (orientation: portrait) { #rotate-warning { display: flex; } }
-    .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(11,15,25,0.75); z-index: 10; }
+    .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(11,15,25,0.78); z-index: 10; }
     .hidden { display: none !important; }
     .menu-buttons { display: flex; gap: 14px; margin-top: 20px; }
-    button { padding: 14px 26px; font-size: 16px; font-weight: bold; border: none; border-radius: 10px; background: #f59e0b; color: #111; }
+    button { padding: 14px 26px; font-size: 15px; font-weight: bold; border: none; border-radius: 10px; background: #f59e0b; color: #111; }
     button.secondary { background: #1e293b; color: #fff; border: 1px solid #475569; }
     .bike-list { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 90%; margin: 16px 0; }
     #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
     .hud-top { position: absolute; top: 12px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; pointer-events: auto; }
-    .speed-box { background: rgba(15,23,42,0.8); padding: 6px 16px; border-radius: 10px; border: 1px solid #334155; text-align: center; }
+    .speed-box { background: rgba(15,23,42,0.85); padding: 6px 16px; border-radius: 10px; border: 1px solid #334155; text-align: center; }
     .controls-left { position: absolute; bottom: 18px; left: 22px; display: flex; gap: 12px; pointer-events: auto; }
     .controls-right { position: absolute; bottom: 18px; right: 22px; display: flex; gap: 10px; pointer-events: auto; }
     .ctrl-btn { width: 64px; height: 64px; border-radius: 50%; background: rgba(15,23,42,0.85); color: #fff; border: 2px solid #94a3b8; font-size: 12px; }
+    .ctrl-btn:active { background: #f59e0b; color: #000; }
   </style>
-  <script>
-    const u1 = ['https:', '', 'https://cloudflare.com', 'ajax', 'libs', 'three.js', 'r128', 'three.min.js'].join('/');
-    const u2 = ['https:', '', 'cdn.jsdelivr.net', 'npm', 'three@0.128.0', 'examples', 'js', 'loaders', 'GLTFLoader.js'].join('/');
-    document.write('<scr' + 'ipt src="' + u1 + '"></scr' + 'ipt>');
-    document.write('<scr' + 'ipt src="' + u2 + '"></scr' + 'ipt>');
-  </script>
 </head>
 <body>
   <div id="rotate-warning">Putar HP ke posisi tidur (Landscape) untuk bermain.</div>
-  <div id="canvas-container"></div>
+  <canvas id="gameCanvas"></canvas>
+
   <div id="main-menu" class="overlay">
     <h1>LAMS TOURING 3D</h1>
+    <p id="selected-label" style="color:#fbbf24; margin-top:8px;">Motor: Harley Ultra 2017</p>
     <div class="menu-buttons">
       <button id="btn-play">PLAY</button>
       <button id="btn-garage" class="secondary">MOTORCYCLE</button>
       <button id="btn-settings" class="secondary">SETTINGS</button>
     </div>
   </div>
+
   <div id="garage-menu" class="overlay hidden">
     <h2>PILIH MOTOR</h2>
     <div class="bike-list" id="bike-selector"></div>
     <button id="btn-back-garage">KEMBALI</button>
   </div>
+
   <div id="settings-menu" class="overlay hidden">
     <h2>SETTINGS</h2>
     <label style="margin:14px 0;">Volume Harley: <input type="range" id="vol-slider" min="0" max="1" step="0.1" value="0.6" /></label>
     <label style="margin-bottom:18px;">Waktu: <select id="time-select" style="padding:6px;background:#1e293b;color:#fff;"><option value="golden">Sore Golden Hour</option><option value="day">Siang</option><option value="night">Malam</option></select></label>
     <button id="btn-back-settings">KEMBALI</button>
   </div>
+
   <div id="hud" class="hidden">
     <div class="hud-top">
       <div><button id="btn-sein-l" class="secondary">◀ SEIN</button> <button id="btn-sein-r" class="secondary">SEIN ▶</button></div>
       <div class="speed-box"><div id="speedometer" style="font-size:18px;font-weight:bold;color:#f59e0b;">0 KM/H</div><div id="zone-label" style="font-size:11px;">ZONA: KOTA</div></div>
-      <div><button id="btn-cam" class="secondary">FPP/TPP</button> <button id="btn-exit" class="secondary">MENU</button></div>
+      <div><button id="btn-cam" class="secondary">FPP / TPP</button> <button id="btn-exit" class="secondary">MENU</button></div>
     </div>
     <div class="controls-left"><button id="btn-left" class="ctrl-btn">KIRI</button><button id="btn-right" class="ctrl-btn">KANAN</button></div>
     <div class="controls-right"><button id="btn-rev" class="ctrl-btn">MUNDUR</button><button id="btn-brake" class="ctrl-btn">REM</button><button id="btn-gas" class="ctrl-btn">GAS</button></div>
   </div>
   <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.onresize = resize; resize();
+
     const BIKES = [
-      { name: 'Yamaha XMAX', file: './models/xmax.glb', topSpeed: 135, accel: 36 },
-      { name: 'Honda Astrea Grand', file: './models/astrea_grand.glb', topSpeed: 95, accel: 25 },
-      { name: 'Harley Ultra 2017', file: './models/harley_ultra_2017.glb', topSpeed: 165, accel: 42 },
-      { name: 'Harley Road Glide Ultra', file: './models/harley_road_glide.glb', topSpeed: 175, accel: 45 },
-      { name: 'BMW GS1200', file: './models/bmw_gs1200.glb', topSpeed: 185, accel: 48 }
+      { id: 'xmax', name: 'Yamaha XMAX', topSpeed: 135, accel: 38, body: '#1e293b', trim: '#38bdf8', type: 'scooter' },
+      { id: 'astrea', name: 'Honda Astrea Grand', topSpeed: 95, accel: 26, body: '#111827', trim: '#f8fafc', type: 'bebek' },
+      { id: 'ultra', name: 'Harley Ultra 2017', topSpeed: 165, accel: 44, body: '#7f1d1d', trim: '#cbd5e1', type: 'batwing' },
+      { id: 'roadglide', name: 'Harley Road Glide Ultra', topSpeed: 175, accel: 46, body: '#0f172a', trim: '#f59e0b', type: 'shark' },
+      { id: 'gs1200', name: 'BMW GS1200', topSpeed: 185, accel: 50, body: '#d97706', trim: '#94a3b8', type: 'adv' }
     ];
-    let selectedBike = BIKES[2], isPlaying = false, isFPP = false, speed = 0, steerAngle = 0, seinLeft = false, seinRight = false, masterVolume = 0.6;
+
+    let selectedBike = BIKES[2], isPlaying = false, isFPP = false;
+    let speed = 0, playerX = 0, trackPos = 0, steer = 0;
+    let seinL = false, seinR = false, masterVol = 0.6, timeMode = 'golden';
     const input = { gas: false, brake: false, rev: false, left: false, right: false };
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xd99b66);
-    scene.fog = new THREE.FogExp2(0xd99b66, 0.0018);
-    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    document.getElementById('canvas-container').appendChild(renderer.domElement);
-
-    scene.add(new THREE.HemisphereLight(0xffd2a1, 0x1e293b, 1.1));
-    const dirLight = new THREE.DirectionalLight(0xffb76b, 2.0);
-    dirLight.position.set(50, 100, 40);
-    scene.add(dirLight);
-
-    document.getElementById('time-select').onchange = (e) => {
-      const v = e.target.value;
-      const col = v === 'golden' ? 0xd99b66 : (v === 'day' ? 0x87ceeb : 0x090d16);
-      scene.background.setHex(col); scene.fog.color.setHex(col);
-      dirLight.intensity = v === 'night' ? 0.4 : 2.0;
-    };
-
-    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#262930'; ctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 2500; i++) { ctx.fillStyle = Math.random() > 0.5 ? '#32363f' : '#1b1d22'; ctx.fillRect(Math.random()*256, Math.random()*256, 2, 2); }
-    ctx.fillStyle = '#fff'; ctx.fillRect(10, 0, 6, 256); ctx.fillRect(240, 0, 6, 256);
-    ctx.fillStyle = '#fbbf24'; ctx.fillRect(125, 20, 6, 90); ctx.fillRect(125, 148, 6, 90);
-    const roadTex = new THREE.CanvasTexture(c);
-    roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
-
-    const pts = [
-      new THREE.Vector3(0,0,0), new THREE.Vector3(0,0,250), new THREE.Vector3(25,0,500),
-      new THREE.Vector3(-15,0,750), new THREE.Vector3(70,3,1000), new THREE.Vector3(160,7,1250),
-      new THREE.Vector3(110,12,1500), new THREE.Vector3(230,20,1750), new THREE.Vector3(340,32,1950),
-      new THREE.Vector3(260,44,2150), new THREE.Vector3(410,50,2320), new THREE.Vector3(480,42,2050),
-      new THREE.Vector3(390,28,1750), new THREE.Vector3(460,18,1400), new THREE.Vector3(350,10,1050),
-      new THREE.Vector3(240,4,700), new THREE.Vector3(140,1,350), new THREE.Vector3(50,0,-180)
-    ];
-    const roadCurve = new THREE.CatmullRomCurve3(pts, true);
-    const divs = 1500, rWidth = 6.2, verts = [], uvs = [], idxs = [], len = roadCurve.getLength();
-    for (let i = 0; i <= divs; i++) {
-      const t = i / divs, p = roadCurve.getPointAt(t), tan = roadCurve.getTangentAt(t);
-      const norm = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
-      const l = p.clone().addScaledVector(norm, -rWidth), r = p.clone().addScaledVector(norm, rWidth);
-      verts.push(l.x, l.y + 0.08, l.z, r.x, r.y + 0.08, r.z);
-      uvs.push(0, (t * len) / 12, 1, (t * len) / 12);
-    }
-    for (let i = 0; i < divs; i++) { const a = i*2, b = a+1, c2 = a+2, d = a+3; idxs.push(a, b, c2, b, d, c2); }
-    const roadGeo = new THREE.BufferGeometry();
-    roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-    roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    roadGeo.setIndex(idxs); roadGeo.computeVertexNormals();
-    scene.add(new THREE.Mesh(roadGeo, new THREE.MeshStandardMaterial({ map: roadTex })));
-
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshStandardMaterial({ color: 0x1e3f20 }));
-    ground.rotation.x = -Math.PI / 2; scene.add(ground);
-
-    const railMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1 });
-    for (let i = 0; i < 300; i++) {
-      const t = i / 300, p = roadCurve.getPointAt(t), tan = roadCurve.getTangentAt(t);
-      const norm = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
-      const side = i % 2 === 0 ? 1 : -1;
-      const pos = p.clone().addScaledVector(norm, side * (rWidth + 9));
-      if (t >= 0.22 && t <= 0.88) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.7, 5), railMat);
-        const rp = p.clone().addScaledVector(norm, side * (rWidth + 0.4));
-        rail.position.set(rp.x, rp.y + 0.45, rp.z); rail.rotation.y = Math.atan2(tan.x, tan.z);
-        scene.add(rail);
+    // Bangun Segmen Jalan 3D (Kota -> Hutan -> Pegunungan Berliku)
+    const SEGMENTS = 1200, SEG_LEN = 200;
+    const road = [];
+    for (let i = 0; i < SEGMENTS; i++) {
+      let curve = 0, hill = 0, zone = 'kota';
+      if (i > 300 && i <= 650) {
+        zone = 'hutan';
+        curve = Math.sin(i * 0.04) * 2.2;
+      } else if (i > 650 && i <= 1050) {
+        zone = 'gunung';
+        curve = Math.sin(i * 0.06) * 4.5;
+        hill = Math.cos(i * 0.03) * 45;
       }
-      if (t <= 0.22 || t > 0.88) {
-        const h = 15 + (i % 5) * 7;
-        const b = new THREE.Mesh(new THREE.BoxGeometry(10, h, 10), new THREE.MeshStandardMaterial({ color: 0x475569 }));
-        b.position.set(pos.x, pos.y + h / 2, pos.z); scene.add(b);
-      } else if (t <= 0.45) {
-        const tr = new THREE.Mesh(new THREE.ConeGeometry(3.5, 11, 6), new THREE.MeshStandardMaterial({ color: 0x14532d }));
-        tr.position.set(pos.x, pos.y + 5.5, pos.z); scene.add(tr);
-      } else {
-        const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(7, 0), new THREE.MeshStandardMaterial({ color: 0x57534e }));
-        rk.position.set(pos.x + side * 5, pos.y + 3, pos.z); scene.add(rk);
-      }
+      road.push({ curve, y: hill, zone, obj: i % 12 === 0 ? (i % 24 === 0 ? -1 : 1) : 0 });
     }
-    const bikeContainer = new THREE.Group(); scene.add(bikeContainer);
-    const loader = new THREE.GLTFLoader();
-    const blinkMatL = new THREE.MeshBasicMaterial({ color: 0x332200 });
-    const blinkMatR = new THREE.MeshBasicMaterial({ color: 0x332200 });
-    const bL = new THREE.Mesh(new THREE.SphereGeometry(0.08), blinkMatL);
-    const bR = new THREE.Mesh(new THREE.SphereGeometry(0.08), blinkMatR);
-    bL.position.set(-0.35, 0.9, 1.0); bR.position.set(0.35, 0.9, 1.0);
-    bikeContainer.add(bL, bR);
 
-    function loadBikeModel(bike) {
-      while (bikeContainer.children.length > 2) bikeContainer.remove(bikeContainer.children[2]);
-      loader.load(bike.file, (gltf) => {
-        const m = gltf.scene;
-        const box = new THREE.Box3().setFromObject(m);
-        const maxDim = Math.max(...box.getSize(new THREE.Vector3()).toArray());
-        if (maxDim > 0) m.scale.setScalar(2.2 / maxDim);
-        const sb = new THREE.Box3().setFromObject(m);
-        m.position.y = -sb.min.y;
-        bikeContainer.add(m);
-      }, undefined, () => {
-        const fb = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.95, 2.0), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
-        fb.position.y = 0.55; bikeContainer.add(fb);
-      });
-    }
-    loadBikeModel(selectedBike);
-
+    // Audio V-Twin Harley
     let audioCtx, osc1, osc2, gainNode;
     function initAudio() {
       if (audioCtx) return;
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       osc1 = audioCtx.createOscillator(); osc2 = audioCtx.createOscillator(); gainNode = audioCtx.createGain();
       osc1.type = 'sawtooth'; osc2.type = 'triangle';
-      osc1.frequency.value = 38; osc2.frequency.value = 57; gainNode.gain.value = masterVolume * 0.4;
+      osc1.frequency.value = 36; osc2.frequency.value = 54; gainNode.gain.value = masterVol * 0.35;
       osc1.connect(gainNode); osc2.connect(gainNode); gainNode.connect(audioCtx.destination);
       osc1.start(); osc2.start();
     }
 
-    document.getElementById('vol-slider').oninput = (e) => { masterVolume = parseFloat(e.target.value); if (gainNode) gainNode.gain.value = masterVolume * 0.4; };
+    document.getElementById('vol-slider').oninput = (e) => { masterVol = parseFloat(e.target.value); if (gainNode) gainNode.gain.value = masterVol * 0.35; };
+    document.getElementById('time-select').onchange = (e) => { timeMode = e.target.value; };
+
     const bikeSel = document.getElementById('bike-selector');
     BIKES.forEach((b) => {
       const btn = document.createElement('button'); btn.textContent = b.name; btn.className = 'secondary';
-      btn.onclick = () => { selectedBike = b; loadBikeModel(b); alert('Dipilih: ' + b.name); };
+      btn.onclick = () => { selectedBike = b; document.getElementById('selected-label').textContent = 'Motor: ' + b.name; alert('Dipilih: ' + b.name); };
       bikeSel.appendChild(btn);
     });
 
-    document.getElementById('btn-play').onclick = () => {
-      initAudio(); if (audioCtx.state === 'suspended') audioCtx.resume();
-      document.getElementById('main-menu').classList.add('hidden');
-      document.getElementById('hud').classList.remove('hidden');
-      isPlaying = true;
-    };
+    document.getElementById('btn-play').onclick = () => { initAudio(); if (audioCtx.state === 'suspended') audioCtx.resume(); document.getElementById('main-menu').classList.add('hidden'); document.getElementById('hud').classList.remove('hidden'); isPlaying = true; };
     document.getElementById('btn-garage').onclick = () => { document.getElementById('main-menu').classList.add('hidden'); document.getElementById('garage-menu').classList.remove('hidden'); };
     document.getElementById('btn-back-garage').onclick = () => { document.getElementById('garage-menu').classList.add('hidden'); document.getElementById('main-menu').classList.remove('hidden'); };
     document.getElementById('btn-settings').onclick = () => { document.getElementById('main-menu').classList.add('hidden'); document.getElementById('settings-menu').classList.remove('hidden'); };
     document.getElementById('btn-back-settings').onclick = () => { document.getElementById('settings-menu').classList.add('hidden'); document.getElementById('main-menu').classList.remove('hidden'); };
     document.getElementById('btn-exit').onclick = () => { isPlaying = false; document.getElementById('hud').classList.add('hidden'); document.getElementById('main-menu').classList.remove('hidden'); };
     document.getElementById('btn-cam').onclick = () => { isFPP = !isFPP; };
-    document.getElementById('btn-sein-l').onclick = () => { seinLeft = !seinLeft; seinRight = false; };
-    document.getElementById('btn-sein-r').onclick = () => { seinRight = !seinRight; seinLeft = false; };
+    document.getElementById('btn-sein-l').onclick = () => { seinL = !seinL; seinR = false; };
+    document.getElementById('btn-sein-r').onclick = () => { seinR = !seinR; seinL = false; };
 
     function bindHold(id, k) {
       const el = document.getElementById(id);
       el.onpointerdown = () => input[k] = true; el.onpointerup = () => input[k] = false; el.onpointerleave = () => input[k] = false;
     }
     bindHold('btn-gas', 'gas'); bindHold('btn-brake', 'brake'); bindHold('btn-rev', 'rev'); bindHold('btn-left', 'left'); bindHold('btn-right', 'right');
+    function drawBike(cx, cy, lean, blinkOn) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(lean * 0.25);
 
-    const sampledRoad = [];
-    for (let i = 0; i < 600; i++) sampledRoad.push({ t: i / 600, pt: roadCurve.getPointAt(i / 600) });
-    function getClosestRoad(pos) {
-      let best = Infinity, res = sampledRoad[0];
-      for (let i = 0; i < 600; i++) {
-        const dx = pos.x - sampledRoad[i].pt.x, dz = pos.z - sampledRoad[i].pt.z;
-        if (dx*dx + dz*dz < best) { best = dx*dx + dz*dz; res = sampledRoad[i]; }
-      }
-      return { dist: Math.sqrt(best), pt: res.pt, t: res.t };
-    }
-
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
-      if (isPlaying) {
-        if (input.gas) speed = Math.min(speed + selectedBike.accel * dt, selectedBike.topSpeed / 3.6);
-        else if (input.brake) speed = Math.max(speed - 65 * dt, 0);
-        else if (input.rev) speed = Math.max(speed - 16 * dt, -6);
-        else speed = THREE.MathUtils.lerp(speed, 0, dt * 0.8);
-
-        const ts = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-        steerAngle = THREE.MathUtils.lerp(steerAngle, ts * 1.45, dt * 4.5);
-        bikeContainer.rotation.y += steerAngle * dt * (speed >= 0 ? 1 : -1) * 0.65;
-        bikeContainer.rotation.z = THREE.MathUtils.lerp(bikeContainer.rotation.z, -ts * 0.3 * Math.min(Math.abs(speed)/15, 1), dt * 6);
-        bikeContainer.position.x += Math.sin(bikeContainer.rotation.y) * speed * dt;
-        bikeContainer.position.z += Math.cos(bikeContainer.rotation.y) * speed * dt;
-
-        const r = getClosestRoad(bikeContainer.position);
-        bikeContainer.position.y = THREE.MathUtils.lerp(bikeContainer.position.y, r.pt.y + 0.08, dt * 12);
-        if (r.t >= 0.22 && r.t <= 0.88 && r.dist > rWidth - 0.3) {
-          const push = new THREE.Vector3(r.pt.x - bikeContainer.position.x, 0, r.pt.z - bikeContainer.position.z).normalize();
-          bikeContainer.position.x += push.x * (r.dist - (rWidth - 0.3));
-          bikeContainer.position.z += push.z * (r.dist - (rWidth - 0.3));
-          speed *= 0.92;
-        }
-        document.getElementById('zone-label').textContent = (r.t <= 0.22 || r.t > 0.88) ? 'ZONA: PERKOTAAN' : (r.t <= 0.45 ? 'ZONA: HUTAN' : 'ZONA: PEGUNUNGAN');
-        document.getElementById('speedometer').textContent = Math.round(Math.abs(speed) * 3.6) + ' KM/H';
-        if (osc1 && osc2) { const f = 36 + Math.abs(speed) * 2.1; osc1.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.05); osc2.frequency.setTargetAtTime(f * 1.5, audioCtx.currentTime, 0.05); }
-
-        if (isFPP) {
-          camera.position.copy(bikeContainer.position).add(new THREE.Vector3(0, 1.32, 0.32).applyAxisAngle(new THREE.Vector3(0,1,0), bikeContainer.rotation.y));
-          camera.lookAt(bikeContainer.position.clone().add(new THREE.Vector3(0, 1.22, 16).applyAxisAngle(new THREE.Vector3(0,1,0), bikeContainer.rotation.y)));
-        } else {
-          camera.position.lerp(bikeContainer.position.clone().add(new THREE.Vector3(0, 2.35, -5.0).applyAxisAngle(new THREE.Vector3(0,1,0), bikeContainer.rotation.y)), dt * 8);
-          camera.lookAt(bikeContainer.position.clone().add(new THREE.Vector3(0, 1.05, 0)));
-        }
+      if (isFPP) {
+        // Kokpit FPP Setang & Speedometer
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.moveTo(-160, 40); ctx.quadraticCurveTo(0, -10, 160, 40); ctx.stroke();
+        ctx.fillStyle = selectedBike.body;
+        ctx.fillRect(-90, -25, 180, 55);
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, -5, 28, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3; ctx.stroke();
       } else {
-        const t = clock.getElapsedTime() * 0.6;
-        camera.position.set(bikeContainer.position.x + Math.sin(t)*4, bikeContainer.position.y + 1.75, bikeContainer.position.z + Math.cos(t)*4);
-        camera.lookAt(bikeContainer.position.clone().add(new THREE.Vector3(0, 0.85, 0)));
+        // Bayangan Aspal
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath(); ctx.ellipse(0, 10, 42, 12, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Ban Belakang & Knalpot Krom
+        ctx.fillStyle = '#090d16'; ctx.fillRect(-14, -35, 28, 45);
+        ctx.fillStyle = selectedBike.trim;
+        ctx.fillRect(-24, -22, 8, 26); ctx.fillRect(16, -22, 8, 26);
+
+        // Bodi Khas Tiap Motor
+        ctx.fillStyle = selectedBike.body;
+        if (selectedBike.type === 'batwing' || selectedBike.type === 'shark') {
+          // Saddlebags & Tour-Pak Harley
+          ctx.fillRect(-34, -48, 68, 32);
+          ctx.fillStyle = selectedBike.trim; ctx.fillRect(-26, -68, 52, 22);
+        } else if (selectedBike.type === 'adv') {
+          // Box Pannier Aluminium BMW GS1200
+          ctx.fillStyle = '#94a3b8'; ctx.fillRect(-38, -50, 16, 30); ctx.fillRect(22, -50, 16, 30);
+          ctx.fillStyle = selectedBike.body; ctx.fillRect(-16, -62, 32, 34);
+        } else if (selectedBike.type === 'bebek') {
+          // Sayap Putih Klasik Astrea Grand
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(-22, -45, 44, 24);
+          ctx.fillStyle = '#111827'; ctx.fillRect(-11, -58, 22, 36);
+        } else {
+          // Bodi Gambot Yamaha XMAX
+          ctx.fillRect(-24, -56, 48, 36);
+        }
+
+        // Lampu Rem & Sein Kiri/Kanan
+        ctx.fillStyle = input.brake ? '#ff0000' : '#991b1b';
+        ctx.fillRect(-10, -44, 20, 8);
+        ctx.fillStyle = (seinL && blinkOn) ? '#ffaa00' : '#451a03';
+        ctx.beginPath(); ctx.arc(-28, -40, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = (seinR && blinkOn) ? '#ffaa00' : '#451a03';
+        ctx.beginPath(); ctx.arc(28, -40, 5, 0, Math.PI * 2); ctx.fill();
+
+        // Pengendara
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(-16, -98, 32, 42);
+        ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(0, -112, 14, 0, Math.PI * 2); ctx.fill();
       }
-      const bOn = Math.floor(clock.getElapsedTime() * 3) % 2 === 0;
-      blinkMatL.color.setHex(seinLeft && bOn ? 0xffaa00 : 0x332200);
-      blinkMatR.color.setHex(seinRight && bOn ? 0xffaa00 : 0x332200);
-      renderer.render(scene, camera);
+      ctx.restore();
     }
-    animate();
-    window.onresize = () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); };
+
+    let lastTime = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      const W = canvas.width, H = canvas.height, halfH = H * 0.46;
+
+      if (isPlaying) {
+        if (input.gas) speed = Math.min(speed + selectedBike.accel * dt * 2.5, selectedBike.topSpeed);
+        else if (input.brake) speed = Math.max(speed - 140 * dt, 0);
+        else if (input.rev) speed = Math.max(speed - 45 * dt, -25);
+        else speed *= (1 - 0.8 * dt);
+
+        const ts = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+        steer += (ts - steer) * 8 * dt;
+        trackPos = (trackPos + speed * dt * 12 + SEGMENTS * SEG_LEN) % (SEGMENTS * SEG_LEN);
+
+        const curSeg = road[Math.floor(trackPos / SEG_LEN) % SEGMENTS];
+        playerX += steer * dt * 1.8 * (speed >= 0 ? 1 : -1);
+        playerX -= curSeg.curve * (speed / 160) * dt * 0.45;
+        playerX = Math.max(-1.15, Math.min(1.15, playerX));
+
+        document.getElementById('speedometer').textContent = Math.round(Math.abs(speed)) + ' KM/H';
+        document.getElementById('zone-label').textContent = 'ZONA: ' + curSeg.zone.toUpperCase();
+
+        if (osc1 && osc2) {
+          const f = 36 + Math.abs(speed) * 0.65;
+          osc1.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.05);
+          osc2.frequency.setTargetAtTime(f * 1.5, audioCtx.currentTime, 0.05);
+        }
+      }
+
+      // Langit Atmosferik
+      const grad = ctx.createLinearGradient(0, 0, 0, halfH);
+      if (timeMode === 'golden') { grad.addColorStop(0, '#1e3a8a'); grad.addColorStop(0.6, '#ea580c'); grad.addColorStop(1, '#fde047'); }
+      else if (timeMode === 'day') { grad.addColorStop(0, '#0284c7'); grad.addColorStop(1, '#bae6fd'); }
+      else { grad.addColorStop(0, '#020617'); grad.addColorStop(1, '#1e293b'); }
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, halfH);
+
+      // Render Jalan 3D Berperspektif
+      const baseIdx = Math.floor(trackPos / SEG_LEN);
+      let x = 0, dx = 0, maxY = H;
+      const drawList = [];
+
+      for (let n = 0; n < 140; n++) {
+        const seg = road[(baseIdx + n) % SEGMENTS];
+        const z = (n + 1) * SEG_LEN - (trackPos % SEG_LEN);
+        const scale = 280 / Math.max(z, 1);
+        x += dx; dx += seg.curve;
+
+        const projX = W / 2 + (x - playerX * 900) * scale;
+        const projY = halfH + (180 - seg.y * 2) * scale;
+        const projW = 1100 * scale;
+
+        if (projY < maxY) {
+          const alt = Math.floor((baseIdx + n) / 2) % 2 === 0;
+          ctx.fillStyle = seg.zone === 'gunung' ? (alt ? '#3f3f46' : '#52525b') : (alt ? '#15803d' : '#166534');
+          ctx.fillRect(0, projY, W, maxY - projY);
+
+          // Aspal & Marka Jalan
+          ctx.fillStyle = alt ? '#27272a' : '#323238';
+          ctx.fillRect(projX - projW, projY, projW * 2, maxY - projY);
+          ctx.fillStyle = alt ? '#ef4444' : '#ffffff';
+          ctx.fillRect(projX - projW, projY, projW * 0.08, maxY - projY);
+          ctx.fillRect(projX + projW * 0.92, projY, projW * 0.08, maxY - projY);
+          if (alt) { ctx.fillStyle = '#fbbf24'; ctx.fillRect(projX - projW * 0.02, projY, projW * 0.04, maxY - projY); }
+
+          if (seg.obj !== 0) drawList.push({ px: projX + seg.obj * projW * 1.45, py: projY, sc: scale, zone: seg.zone });
+          maxY = projY;
+        }
+      }
+
+      // Gambar Gedung Kota, Pohon Hutan, Tebing Gunung
+      for (let i = drawList.length - 1; i >= 0; i--) {
+        const o = drawList[i];
+        const sz = Math.max(4, 260 * o.sc);
+        if (o.zone === 'kota') {
+          ctx.fillStyle = '#475569'; ctx.fillRect(o.px - sz * 0.5, o.py - sz * 2.2, sz, sz * 2.2);
+          ctx.fillStyle = '#fbbf24'; ctx.fillRect(o.px - sz * 0.3, o.py - sz * 1.8, sz * 0.2, sz * 0.2);
+        } else if (o.zone === 'hutan') {
+          ctx.fillStyle = '#451a03'; ctx.fillRect(o.px - sz * 0.1, o.py - sz * 0.5, sz * 0.2, sz * 0.5);
+          ctx.fillStyle = '#14532d'; ctx.beginPath(); ctx.moveTo(o.px, o.py - sz * 1.8); ctx.lineTo(o.px - sz * 0.6, o.py - sz * 0.4); ctx.lineTo(o.px + sz * 0.6, o.py - sz * 0.4); ctx.fill();
+        } else {
+          ctx.fillStyle = '#57534e'; ctx.beginPath(); ctx.moveTo(o.px, o.py - sz * 1.9); ctx.lineTo(o.px - sz * 0.9, o.py); ctx.lineTo(o.px + sz * 0.9, o.py); ctx.fill();
+        }
+      }
+
+      const blinkOn = Math.floor(now / 250) % 2 === 0;
+      drawBike(W / 2, H - 35, steer, blinkOn);
+    }
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
