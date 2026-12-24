@@ -338,5 +338,30 @@
     }
     #hud:not(.hidden) { display: block !important; z-index: 9998 !important; }
     </style>
+    <input type="file" id="glb-picker" accept=".glb" style="display:none;" />
+  <button id="btn-test-glb" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:99999;padding:8px 14px;font-size:12px;background:#2563eb;color:#fff;border:1px solid #93c5fd;border-radius:8px;">
+    + TES FILE .GLB DARI HP
+  </button>
+  <script>
+    const picker = document.getElementById('glb-picker');
+    document.getElementById('btn-test-glb').onclick = () => picker.click();
+    picker.onchange = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const url = URL.createObjectURL(f);
+      loadGLBDirect(url, (model) => {
+        while (bikeContainer.children.length > 2) bikeContainer.remove(bikeContainer.children[2]);
+        const box = new THREE.Box3().setFromObject(model);
+        const maxDim = Math.max(...box.getSize(new THREE.Vector3()).toArray());
+        if (maxDim > 0) model.scale.setScalar(2.2 / maxDim);
+        const sBox = new THREE.Box3().setFromObject(model);
+        model.position.y = -sBox.min.y;
+        bikeContainer.add(model);
+        alert('Berhasil! Motor ' + f.name + ' tampil.');
+      }, (err) => {
+        alert('File .glb ini pakai kompresi khusus (' + err.message + ') dan butuh GLTFLoader resmi.');
+      });
+    };
+  </script>
 </body>
 </html>
